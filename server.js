@@ -129,12 +129,41 @@ ${document}`,
     });
 
     const answer = completion.choices?.[0]?.message?.content || '(no answer)';
-    res.json({ answer });
+
+    // Find which document sentences the answer draws from, so the UI can
+    // highlight the exact source lines behind the answer.
+    const sources = findSourceSentences(document, answer);
+
+    res.json({ answer, sources });
   } catch (e) {
     console.error('ask error:', e.message);
     res.status(500).json({ error: e.message });
   }
 });
+
+// Match sentences from the document that appear (substantially) in the answer,
+// or that the answer paraphrases closely. Simple, inspectable heuristic.
+function findSourceSentences(document, answer) {
+  const norm = s => s.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+  const sentences = document
+    .split(/(?<=[.!?।])\s+|\n+/)
+    .map(s => s.trim())
+    .filter(s => s.length > 3);
+  const answerLower = norm(answer);
+  const hits = [];
+  for (const s of sentences) {
+    const words = norm(s).split(' ').filter(w => w.length > 3);
+    if (words.length === 0) continue;
+    // A sentence counts as the source if a meaningful share of its words
+    // appear in the answer (paraphrase-tolerant match).
+    const found = words.filter(w => answerLower.includes(w)).length;
+    const share = found / words.length;
+    if (share >= 0.6) hits.push({ sentence: s, confidence: share });
+  }
+  // Highest overlap first, keep top 3
+  hits.sort((a, b) => b.confidence - a.confidence);
+  return hits.slice(0, 3);
+}
 
 // ---------- Text to speech (Bulbul v4) ----------
 app.post('/api/tts', express.json(), async (req, res) => {
