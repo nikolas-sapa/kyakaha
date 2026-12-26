@@ -177,7 +177,7 @@ app.post('/api/tts', express.json(), async (req, res) => {
       body: JSON.stringify({
         text: text.slice(0, 2400),
         model: 'bulbul:v4-flash',
-        language_code: 'hi-IN',
+        language_code: req.body.language || 'hi-IN',
       }),
     });
     const data = await ttsRes.json();

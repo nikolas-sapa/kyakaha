@@ -1,63 +1,104 @@
-# KyaKaha 🎧 — ask any document, in your language
+<div align="center">
 
-**KyaKaha** (क्या कहा — "what did it say") is a voice-first document explainer.
-Photograph a notice, bill, or letter. Ask it anything, in your own language.
-Every answer is grounded in the document — it **refuses to invent** what isn't there.
+# 🎧 KyaKaha
 
-## The problem it solves
+**Ask any document anything. In your language. With receipts.**
 
-Millions of people receive official documents they can't fully read — school notices,
-bills, prescriptions, government letters — often written in a language or register
-they're uncomfortable with. Existing tools translate, but don't *understand*, and
-chatbots confidently invent facts. For a parent deciding whether a school notice
-really requires payment, "probably" isn't good enough.
+[![Node](https://img.shields.io/badge/node-18%2B-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org)
+[![Sarvam AI](https://img.shields.io/badge/built_on-Sarvam_AI-5b8cff)](https://sarvam.ai)
+[![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-KyaKaha answers three questions for every document:
-1. **What does it say?** — extracted text, in plain language
-2. **What does it mean for me?** — grounded Q&A, answerable in the user's language
-3. **Can I trust it?** — every answer cites the exact source lines it came from,
-   and unsupported questions get an honest "this is not in the document"
+*Photograph a notice, bill, or letter — KyaKaha reads it back, answers questions about it,
+and refuses to invent what isn't there.*
 
-## Architecture
+</div>
 
-```
-┌─────────────────────────────────────────────────────┐
-│  Browser (mobile-first UI)                          │
-│  • photo/drag-drop upload     • voice questions     │
-│  • source-highlighted answers                       │
-└──────────────┬──────────────────────────────────────┘
-               │
-┌──────────────▼──────────────────────────────────────┐
-│  Node.js server (Express)                           │
-│                                                     │
-│  /api/extract ──► Document AI Parse (Sarvam Vision) │
-│  /api/ask     ──► sarvam-105b grounded Q&A          │
-│  /api/tts     ──► Bulbul v4 Flash spoken replies    │
-└─────────────────────────────────────────────────────┘
-```
+---
 
-## How to run
+## Why this exists
 
-```bash
-npm install
-SARVAM_API_KEY=your_key node server.js
-# open http://localhost:3000
-```
+Every day, millions of people receive documents they can't act on confidently:
+a school notice with fee rules, an electricity bill with tariff changes,
+a prescription with dosage instructions — often written in a language or register
+they're not fluent in.
 
-Get a key at [indus.sarvam.ai](https://indus.sarvam.ai).
+Generic chatbots "help" by confidently making things up. **That is worse than
+no answer** when the question is *"do I really owe this money?"*
+
+KyaKaha is built around a different promise:
+
+> **It never tells you something the document doesn't say.**
+
+Every answer cites the exact line it came from. If the answer isn't in the
+document, KyaKaha says so — instead of inventing something plausible.
 
 ## How it works
 
-1. **Extract** — the document photo is sent to Sarvam's Document AI Parse API,
-   which returns the text with layout and reading order preserved.
-2. **Ground** — questions and the extracted text go to sarvam-105b with a strict
-   system prompt: answer only from the document, refuse otherwise.
-3. **Cite** — the server matches the answer back to the document's sentences,
-   so the UI can show *which lines* the answer came from.
-4. **Speak** — Bulbul v4 Flash reads the answer aloud.
+```
+📸 photo ──► 👁 Document AI Parse ──► 🧠 grounded Q&A ──► 🔊 spoken answer
+             (text + layout)         (cites its sources)   (11+ languages)
+```
 
-## Why it's honest
+| Stage | What happens | Sarvam product |
+|---|---|---|
+| **Extract** | Document text is read with layout, reading order and tables preserved | Document AI (Sarvam Vision) |
+| **Understand** | Questions are answered strictly from the extracted text | sarvam-105b |
+| **Cite** | Each answer is traced back to the exact document lines that support it | custom matching layer |
+| **Speak** | The answer is read aloud in the user's language | Bulbul v4 Flash |
 
-Most AI demos show the happy path. KyaKaha's core mechanism is the *refusal*:
-when a question can't be answered from the document, it says so instead of
-inventing an answer. That's the whole point — trust you can check.
+## The demo (60 seconds)
+
+1. **Upload** — drop in a photo of any notice, bill, or letter
+2. **Ask** — "what is the last date to pay?" → grounded answer with the source line shown
+3. **Challenge it** — ask something the document doesn't cover → honest refusal
+4. **Listen** — every answer can be spoken, in 11+ Indian languages
+
+## What makes it different
+
+Most document-AI demos stop at extraction. KyaKaha closes the loop on **trust**:
+
+- **Citation-anchored answers** — every claim is traceable to a line in the source
+- **Refusal as a feature** — "this is not in the document" is a designed behavior, not a fallback
+- **Language-first UX** — built for users who think in Indic languages, not English-first users with a translation layer
+- **Mobile-first** — designed for the phone camera, not the desktop
+
+## Run it
+
+```bash
+git clone https://github.com/nikolas-sapa/kyakaha
+cd kyakaha
+npm install
+
+# add your Sarvam API key
+echo 'SARVAM_API_KEY=your_key' > .env
+
+node server.js
+# → http://localhost:3000
+```
+
+Get a free key at [indus.sarvam.ai](https://indus.sarvam.ai).
+
+## Architecture
+
+![KyaKaha architecture](public/architecture.svg)
+
+## Stack
+
+- **Frontend** — vanilla HTML/CSS/JS, zero framework, instant load
+- **Backend** — Node.js + Express
+- **AI** — Sarvam Document AI (parse), sarvam-105b (grounded Q&A), Bulbul v4 (speech)
+
+## Roadmap
+
+- [ ] Streaming answers (SSE) for faster perceived response
+- [ ] Handwritten-document support testing (prescriptions, forms)
+- [ ] Public hosted demo link
+- [ ] Multi-document sessions
+
+---
+
+<div align="center">
+
+Built with 🎧 and [Sarvam AI](https://sarvam.ai) — *AI for all from India*
+
+</div>

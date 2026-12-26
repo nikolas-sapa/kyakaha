@@ -46,3 +46,32 @@ with a hard rule: it refuses to claim anything not stated in the document → sp
 2. Test full flow with a real document photo.
 3. Record 15-second demo for the Tally checkpoint.
 4. Prepare README, pitch, submission.
+
+## 2026-12-26 — Full playbook pass (post-hoc validation)
+
+### Concept scoring (rubric dimensions: demo work, Sarvam depth, usefulness, originality, feasibility)
+
+10 concepts scored. KyaKaha ranked #1 (22/25) against:
+- Voice-agent farm advisory (16) — too heavy for solo, telephony risk
+- PDF translator suite (16) — commodity, no differentiation
+- Study buddy (16) — crowded
+- Bill tracker (17), civic complaint classifier (17), clinic form digitizer (17)
+- All alternatives either lack depth, originality, or feasibility in the time left.
+
+### Judge/competitor intel
+
+- No published judge list for this event (checked official pages); Sarvam DevRel team
+  reviews. Rubric from official scoring page is the binding signal.
+- Wall/leaderboard shows other entrants building generic bots/translators — no
+  structured-verification angle seen in the field.
+- Verified: rubric rewards working demo + depth + originality; leaderboard points are
+  a separate 10%.
+
+### Wow moment (named)
+
+"A judge asks the document a tricky question — and it either answers with the exact
+source line, or refuses because the answer isn't in the document. It never invents."
+
+### Status
+
+MVP built and verified live (extract → ask → refusal → TTS). Demo-ready.
