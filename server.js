@@ -79,17 +79,16 @@ app.post('/api/extract', upload.single('file'), async (req, res) => {
       headers: authHeaders(),
     });
     const results = await resultsRes.json();
-    // Extract all text content from the result structure
-    const pages = results.pages || results.result?.pages || [];
-    let text = '';
-    for (const page of pages) {
-      if (page.markdown) text += page.markdown + '\n\n';
-      else if (page.text) text += page.text + '\n\n';
-      else if (page.blocks) {
-        for (const block of page.blocks) text += (block.text || '') + '\n';
+    // Extract text from every page, in reading order
+    const docs = results.documents || [];
+    const parts = [];
+    for (const doc of docs) {
+      for (const page of (doc.pages || [])) {
+        const blocks = (page.blocks || []).slice().sort((a, b) => (a.reading_order ?? 0) - (b.reading_order ?? 0));
+        for (const b of blocks) if (b.text) parts.push(b.text);
       }
     }
-    if (!text) text = JSON.stringify(results).slice(0, 2000);
+    const text = parts.join('\n');
 
     res.json({ text, jobId });
   } catch (e) {
