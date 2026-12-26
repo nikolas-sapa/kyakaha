@@ -67,7 +67,12 @@
   <!-- Step 4: Speak -->
   <g filter="url(#shadow)">
     <rect x="770" y="130" width="130" height="150" rx="12" fill="#141922" stroke="#232b3d" stroke-width="1.5"/>
-    <text x="835" y="180" text-anchor="middle" fill="#e8ecf4" font-size="28">🔊</text>
+    <!-- speaker icon -->
+    <g transform="translate(800, 160)">
+      <path d="M4 12 L10 12 L18 5 L18 27 L10 20 L4 20 Z" fill="#5b8cff"/>
+      <path d="M22 10 Q27 16 22 22" stroke="#5b8cff" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <path d="M26 5 Q33 16 26 27" stroke="#5b8cff" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    </g>
     <text x="835" y="232" text-anchor="middle" fill="#e8ecf4" font-size="13" font-weight="600">Bulbul v4</text>
     <text x="835" y="253" text-anchor="middle" fill="#7d8aa5" font-size="11">spoken in your language</text>
   </g>
