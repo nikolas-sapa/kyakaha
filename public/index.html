@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KyaKaha — Your documents, explained in your language</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #0d1117; color: #e6edf3; min-height: 100vh;
+      display: flex; flex-direction: column; align-items: center;
+      padding: 24px 16px;
+    }
+    h1 { font-size: 28px; margin-bottom: 4px; }
+    .sub { color: #8b949e; margin-bottom: 24px; font-size: 14px; }
+    .card {
+      background: #161b22; border: 1px solid #30363d; border-radius: 12px;
+      padding: 20px; width: 100%; max-width: 640px; margin-bottom: 16px;
+    }
+    .dropzone {
+      border: 2px dashed #30363d; border-radius: 8px; padding: 32px 16px;
+      text-align: center; cursor: pointer; color: #8b949e; transition: border-color .2s;
+    }
+    .dropzone:hover { border-color: #58a6ff; }
+    .docpreview { margin-top: 12px; font-size: 13px; color: #8b949e; white-space: pre-wrap; max-height: 200px; overflow-y: auto; }
+    .chat { display: flex; flex-direction: column; gap: 12px; }
+    .msg { padding: 12px; border-radius: 8px; line-height: 1.5; }
+    .msg.user { background: #1f6feb22; align-self: flex-end; max-width: 85%; }
+    .msg.assistant { background: #21262d; align-self: flex-start; max-width: 85%; }
+    .inputrow { display: flex; gap: 8px; margin-top: 12px; }
+    input[type="text"] {
+      flex: 1; padding: 10px 14px; border-radius: 8px; border: 1px solid #30363d;
+      background: #0d1117; color: #e6edf3; font-size: 14px;
+    }
+    button {
+      padding: 10px 18px; border-radius: 8px; border: none; background: #238636;
+      color: white; font-size: 14px; cursor: pointer; font-weight: 600;
+    }
+    button:hover { background: #2ea043; }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .status { font-size: 12px; color: #8b949e; margin-top: 6px; }
+    .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid #8b949e; border-top-color: transparent; border-radius: 50%; animation: spin 1s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    h2 { font-size: 15px; color: #8b949e; margin-bottom: 10px; font-weight: 500; }
+  </style>
+</head>
+<body>
+  <h1>🎧 KyaKaha</h1>
+  <p class="sub">Point your camera at any notice, bill, or letter. Ask what it says. In your language.</p>
+
+  <div class="card">
+    <div class="dropzone" id="dropzone">📷 Take a photo or choose an image of a document<br><small style="color:#6e7681">school notice · bill · prescription · letter</small></div>
+    <input type="file" id="fileInput" accept="image/*,.pdf" capture="environment" style="display:none">
+    <div class="docpreview" id="docpreview"></div>
+  </div>
+
+  <div class="card" id="chatCard" style="display:none">
+    <h2>Ask about this document</h2>
+    <div id="chatlog"></div>
+    <div class="inputrow">
+      <input type="text" id="question" placeholder="e.g. What is the last date to pay?">
+      <button id="askBtn">Ask</button>
+    </div>
+    <div class="status" id="status"></div>
+  </div>
+
+  <script>
+    const fileInput = document.getElementById('fileInput');
+    const docpreview = document.getElementById('docpreview');
+    const chatCard = document.getElementById('chatCard');
+    const chatlog = document.getElementById('chatlog');
+    const questionInput = document.getElementById('question');
+    const askBtn = document.getElementById('askBtn');
+    const statusEl = document.getElementById('status');
+
+    fileInput.addEventListener('change', handleFile);
+
+    document.getElementById('dropzone').addEventListener('click', () => fileInput.click());
+
+    async function handleFile(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      statusEl.textContent = 'Reading document…';
+      const fd = new FormData();
+      fd.append('file', file);
+      try {
+        const res = await fetch('/api/extract', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (data.error) {
+          statusEl.textContent = 'Error: ' + (data.error || 'extraction failed');
+          return;
+        }
+        window._docText = data.text;
+        docpreview.textContent = data.text.slice(0, 400) + (data.text.length > 400 ? '…' : '');
+        statusEl.textContent = '';
+        chatCard.style.display = 'block';
+      } catch (err) {
+        statusEl.textContent = 'Error: ' + err.message;
+      }
+    }
+
+    async function ask() {
+      const q = questionInput.value.trim();
+      if (!q) return;
+      questionInput.value = '';
+      addMsg('user', q);
+      const thinking = addMsg('assistant', '…');
+
+      const res = await fetch('/api/ask', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question: q, document: window._docText }),
+      });
+      const data = await res.json();
+      thinking.textContent = data.answer || data.error || '(error)';
+
+      // Speak the answer
+      try {
+        const ttsRes = await fetch('/api/tts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: data.answer }),
+        });
+        const ttsData = await ttsRes.json();
+        if (ttsData.audio) {
+          const audio = new Audio('data:audio/wav;base64,' + ttsData.audio);
+          audio.play();
+        }
+      } catch (e) { /* TTS optional */ }
+    }
+
+    function addMsg(role, text) {
+      const div = document.createElement('div');
+      div.className = 'msg ' + role;
+      div.textContent = text;
+      chatlog.appendChild(div);
+      return div;
+    }
+
+    askBtn.addEventListener('click', ask);
+    questionInput.addEventListener('keydown', e => { if (e.key === 'Enter') ask(); });
+  </script>
+</body>
+</html>
