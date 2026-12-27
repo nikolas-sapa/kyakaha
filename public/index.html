@@ -143,9 +143,9 @@
         if (data.error) { statusEl.textContent = 'Could not read it: ' + data.error; return; }
         window._docText = data.text;
         docpreview.textContent = data.text;
-        $('docwrap').style.display = 'block';
+        $('docwrap').classList.remove('hidden');
         statusEl.textContent = '';
-        chatCard.style.display = 'block';
+        chatCard.classList.remove('hidden');
       } catch (err) { statusEl.textContent = 'Error: ' + err.message; }
     }
 
