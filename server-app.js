@@ -196,7 +196,12 @@ app.get('/api/health', (req, res) => {
   res.json({ ok: true, key: SARVAM_KEY ? 'configured' : 'missing' });
 });
 
-const server = app.listen(PORT, () => {
-  console.log(`KyaKaha server on http://localhost:${PORT}`);
-  if (!SARVAM_KEY) console.warn('WARNING: SARVAM_API_KEY not set — set it in .env');
-});
+// Listen only when run directly (node server-app.js); on Vercel the app is exported.
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`KyaKaha server on http://localhost:${PORT}`);
+    if (!SARVAM_KEY) console.warn('WARNING: SARVAM_API_KEY not set — set it in .env');
+  });
+}
+
+module.exports = app;
