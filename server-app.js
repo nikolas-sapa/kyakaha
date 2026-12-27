@@ -103,15 +103,20 @@ app.post('/api/ask', async (req, res) => {
     const { question, document } = req.body;
     if (!question || !document) return res.status(400).json({ error: 'question and document required' });
 
-    const completion = await sarvamFetch('https://api.sarvam.ai/v1/chat/completions', {
-      method: 'POST',
-      headers: authHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify({
-        model: 'sarvam-105b',
-        messages: [
-          {
-            role: 'system',
-            content: `You are a careful document-reading assistant. The user will give you a document. Answer ONLY from facts stated in the document.
+    let answer = '';
+    // Retry once on transient failures (cold start, 429, 5xx)
+    for (let attempt = 0; attempt < 2 && !answer; attempt++) {
+      if (attempt > 0) await new Promise(r => setTimeout(r, 1500));
+      try {
+        const completion = await sarvamFetch('https://api.sarvam.ai/v1/chat/completions', {
+          method: 'POST',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({
+            model: 'sarvam-105b',
+            messages: [
+              {
+                role: 'system',
+                content: `You are a careful document-reading assistant. The user will give you a document. Answer ONLY from facts stated in the document.
 
 RULES:
 1. If the answer is in the document, answer concisely in the same language the question was asked in.
@@ -121,14 +126,19 @@ RULES:
 
 DOCUMENT:
 ${document}`,
-          },
-          { role: 'user', content: question },
-        ],
-        temperature: 0.1,
-      }),
-    });
-
-    const answer = completion.choices?.[0]?.message?.content || '(no answer)';
+              },
+              { role: 'user', content: question },
+            ],
+            temperature: 0.1,
+          }),
+        });
+        answer = (completion.choices?.[0]?.message?.content || '').trim();
+      } catch (err) {
+        if (attempt === 1) throw err;
+        console.error('ask attempt 1 failed, retrying:', err.message);
+      }
+    }
+    if (!answer) answer = '(no answer — please try again)';
 
     // Find which document sentences the answer draws from, so the UI can
     // highlight the exact source lines behind the answer.
