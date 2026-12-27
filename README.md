@@ -48,6 +48,8 @@ document, KyaKaha says so — instead of inventing something plausible.
 
 ## The demo (60 seconds)
 
+**Try it live: [kyakaha.vercel.app](https://kyakaha.vercel.app)**
+
 1. **Upload** — drop in a photo of any notice, bill, or letter
 2. **Ask** — "what is the last date to pay?" → grounded answer with the source line shown
 3. **Challenge it** — ask something the document doesn't cover → honest refusal
