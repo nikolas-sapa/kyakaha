@@ -90,11 +90,52 @@ Get a free key at [indus.sarvam.ai](https://indus.sarvam.ai).
 - **Backend** — Node.js + Express
 - **AI** — Sarvam Document AI (parse), sarvam-105b (grounded Q&A), Bulbul v4 (speech)
 
+## Honest limitations
+
+This project is a hackathon build, and the fastest way to earn trust is to say
+exactly where it falls short.
+
+**Technical**
+
+1. **Upload size cap (~4.5 MB)** — Vercel serverless functions reject larger
+   request bodies. Phone photos are fine; high-res multi-page scans are not.
+2. **Voice input is browser-native, not Saaras** — the mic button uses the
+   Web Speech API. Wiring Sarvam's Saaras STT would remove the browser
+   dependency and deepen the Sarvam stack. This is the top of the list.
+3. **TTS language is selected manually** — the app does not auto-detect the
+   question's language yet (Sarvam's identify-language endpoint is not wired).
+4. **Citation matching is heuristic** — source sentences are found by word
+   overlap, not embeddings, so a heavily paraphrased answer can be missed.
+   The Sarvam Embeddings API is the right fix.
+5. **No multi-turn memory** — each question stands alone; follow-ups need the
+   full question re-asked.
+6. **No chunking or RAG** — the whole document goes into one context. Fine
+   for notices and bills; it would degrade on long contracts.
+7. **Rate limits** — pay-as-you-go chat is 50 req/min per account. Fine for
+   a demo, not for real traffic.
+
+**Product honesty**
+
+8. **No real-user testing yet** — the workflow is verified on synthetic
+   documents. The accessibility claims are design intent, not findings from
+   low-literacy users.
+9. **No accounts or retention policy** — documents are processed and
+   discarded, with no history. That is the right default for a demo, but a
+   real deployment handling medical or financial documents needs an
+   explicit, documented data-retention policy.
+10. **The refusal is probabilistic** — the model is strongly prompted to
+    refuse unsupported questions, but it is not enforced. A determined
+    trick question can still surface an edge case; the citation layer
+    catches it visually but does not guarantee it.
+
 ## Roadmap
 
+- [ ] Saaras voice input (replaces the browser mic dependency)
+- [ ] Embeddings-based citation matching
 - [ ] Streaming answers (SSE) for faster perceived response
+- [ ] Auto-detect question language for TTS
 - [ ] Handwritten-document support testing (prescriptions, forms)
-- [ ] Public hosted demo link
+- [x] Public hosted demo link — [kyakaha.vercel.app](https://kyakaha.vercel.app)
 - [ ] Multi-document sessions
 
 ---
